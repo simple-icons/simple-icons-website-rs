@@ -1,14 +1,6 @@
 //! Hex colors sorting
 
-fn hex_to_tuple(hex: &str) -> (u8, u8, u8) {
-    let r = u8::from_str_radix(&hex[0..2], 16).unwrap();
-    let g = u8::from_str_radix(&hex[2..4], 16).unwrap();
-    let b = u8::from_str_radix(&hex[4..6], 16).unwrap();
-    (r, g, b)
-}
-
 pub mod sorting {
-    use super::*;
     use colorsys::{Hsl, Rgb};
     use std::cmp::Ordering;
 
@@ -29,7 +21,7 @@ pub mod sorting {
             return true;
         }
 
-        let [r, g, b]: [u8; 3] = Rgb::from(hsl).into();
+        let [r, g, b] = Rgb::from(hsl).to_u8();
 
         if g < GREY_RANGE || b < GREY_RANGE {
             true
@@ -54,7 +46,7 @@ pub mod sorting {
 
         for hsl in hexes
             .iter()
-            .map(|hex| Hsl::from(Rgb::from(hex_to_tuple(hex))))
+            .map(|hex| Hsl::from(Rgb::from_hex(hex).unwrap()))
         {
             if is_gray(&hsl) {
                 greys.push(hsl);
@@ -105,23 +97,13 @@ pub mod sorting {
 }
 
 pub mod relative_luminance {
-    use super::*;
-
-    fn rgb_norm(rgb: u8) -> f32 {
-        let norm = (rgb as f32) / 255.0;
-        if norm <= 0.03928 {
-            norm / 12.92
-        } else {
-            ((norm + 0.055) / 1.055).powf(2.4)
-        }
-    }
+    use colorsys::Rgb;
 
     /// Get the relative luminance of a color
     /// based on the next definition of the W3C:
     /// https://www.w3.org/TR/2008/REC-WCAG20-20081211/#relativeluminancedef
     pub fn get(hex: &str) -> f32 {
-        let (r, g, b) = hex_to_tuple(hex);
-        0.2126 * rgb_norm(r) + 0.7152 * rgb_norm(g) + 0.0722 * rgb_norm(b)
+        Rgb::from_hex(hex).unwrap().luminance() as f32
     }
 }
 
